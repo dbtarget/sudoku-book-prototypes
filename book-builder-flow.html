@@ -669,8 +669,9 @@
     align-items: center;
     justify-content: center;
     flex: 1;
-    padding-top: 8px;
+    padding: 4px 0;
     gap: 8px;
+    width: 100%;
   }
 
   /* 1-up layout */
@@ -809,11 +810,19 @@
   .solutions-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    width: 90%;
+    gap: 12px 14px;
+    width: 100%;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+  }
+  .a4 .solutions-grid {
+    grid-template-columns: repeat(5, 1fr);
   }
   .sol-mini {
     aspect-ratio: 1;
+    width: 100%;
+    max-width: 56px;
     border: 1.5px solid #333;
     border-radius: 1px;
     display: grid;
@@ -822,11 +831,12 @@
   }
   .sol-mini div { border: 0.5px solid #DDD; }
   .sol-ref {
-    font-size: 6px;
-    color: #999;
+    font-size: 7px;
+    color: #666;
     text-align: center;
     margin-bottom: 2px;
     font-family: 'Courier New', monospace;
+    font-weight: 500;
   }
   .sol-block { text-align: center; }
 
@@ -1518,11 +1528,11 @@ function renderGridSVG(gridType, size, color) {
 function gridSizeForLayout(ppg, isA4) {
   const pageW = isA4 ? 356 : 316; // usable width inside page padding
   switch (ppg) {
-    case 1: return isA4 ? 200 : 170;
-    case 2: return isA4 ? 160 : 140;
-    case 4: return isA4 ? 130 : 110;
-    case 6: return isA4 ? 100 : 80;
-    default: return 140;
+    case 1: return isA4 ? 260 : 230;
+    case 2: return isA4 ? 175 : 155;
+    case 4: return isA4 ? 155 : 135;
+    case 6: return isA4 ? 108 : 92;
+    default: return 155;
   }
 }
 
@@ -2010,9 +2020,9 @@ function renderSolutionsPage(t, sizeClass, pageInSection) {
 
   const pageNum = bookStructure[currentOutlineIdx].pageStart + pageInSection;
 
-  return `<div class="preview-page ${sizeClass}" style="justify-content:flex-start;padding-top:36px;">
-    <div style="font-size:14px;font-weight:700;margin-bottom:4px;font-family:Georgia,serif;">Soluciones</div>
-    <div style="font-size:10px;color:var(--muted);margin-bottom:16px;">P\u00e1gina ${pageInSection + 1} \u2014 Puzzles #${solStart}\u2013#${solEnd}</div>
+  return `<div class="preview-page ${sizeClass}" style="justify-content:center;align-items:center;padding:32px;">
+    <div style="font-size:14px;font-weight:700;margin-bottom:4px;font-family:Georgia,serif;text-align:center;">Soluciones</div>
+    <div style="font-size:10px;color:var(--muted);margin-bottom:16px;text-align:center;">P\u00e1gina ${pageInSection + 1} \u2014 Puzzles #${solStart}\u2013#${solEnd}</div>
     <div class="solutions-grid">
       ${minis}
     </div>
