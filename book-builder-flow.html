@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book Builder — Sudoku Production System</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F6F6F2;
+    --card-bg: #FFFFFF;
+    --card-border: #E6E6DF;
+    --ink: #2B2F2A;
+    --muted: #868B82;
+    --accent: #5B7553;
+    --accent-hover: #4A6344;
+    --tint: #EEF2EA;
+    --radius: 12px;
+    --font: -apple-system, system-ui, 'Segoe UI', sans-serif;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 900px;
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 24px;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--card-border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-brand {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .topbar-brand span {
+    font-weight: 400;
+    color: var(--muted);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+  }
+  .topbar-nav {
+    display: flex;
+    gap: 0;
+  }
+  .topbar-nav button {
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 20px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .topbar-nav button:hover { color: var(--ink); }
+  .topbar-nav button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .topbar-account {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .topbar-avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--tint);
+    border: 1px solid var(--card-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  /* ── View tabs ── */
+  .view-tabs {
+    display: flex;
+    gap: 0;
+    padding: 16px 32px 0;
+  }
+  .view-tab {
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 24px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    color: var(--muted);
+    transition: color 0.15s, background 0.15s;
+    position: relative;
+    top: 1px;
+  }
+  .view-tab:hover { color: var(--ink); }
+  .view-tab.active {
+    color: var(--accent);
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--card-bg);
+    z-index: 2;
+  }
+
+  /* ── Content area ── */
+  .content-area {
+    padding: 0 32px 32px;
+  }
+  .content-panel {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 0 var(--radius) var(--radius) var(--radius);
+    min-height: 600px;
+  }
+
+  /* ── Builder layout ── */
+  .builder {
+    display: flex;
+    min-height: 600px;
+  }
+
+  /* ── Left sidebar ── */
+  .template-sidebar {
+    width: 260px;
+    min-width: 260px;
+    padding: 24px;
+    border-right: 1px solid var(--card-border);
+    display: flex;
+    flex-direction: column;
+  }
+  .template-sidebar h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .template-sidebar .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .template-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+  .template-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+  .template-option:hover {
+    border-color: #C8CEBC;
+    background: #FAFAF8;
+  }
+  .template-option.selected {
+    border-color: var(--accent);
+    background: var(--tint);
+  }
+  .template-radio {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid #C8CEBC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: border-color 0.15s;
+  }
+  .template-option.selected .template-radio {
+    border-color: var(--accent);
+  }
+  .template-radio-inner {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    transform: scale(0);
+    transition: transform 0.15s;
+  }
+  .template-option.selected .template-radio-inner {
+    transform: scale(1);
+  }
+  .template-info h4 {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .template-info p {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+  .btn-generate {
+    margin-top: 20px;
+    width: 100%;
+    padding: 12px;
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-generate:hover { background: var(--accent-hover); }
+  .btn-generate:disabled {
+    opacity: 0.7;
+    cursor: default;
+  }
+
+  /* ── Right info panel ── */
+  .info-panel {
+    flex: 1;
+    padding: 28px 32px;
+    overflow-y: auto;
+  }
+  .info-panel h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .info-panel .info-subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  /* KPI row */
+  .kpi-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .kpi-box {
+    flex: 1;
+    background: var(--tint);
+    border-radius: 8px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .kpi-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .kpi-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-top: 2px;
+    text-transform: uppercase;
+  }
+
+  /* Section list */
+  .section-heading {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--ink);
+  }
+  .section-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 28px;
+  }
+  .section-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #FAFAF8;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .section-color-bar {
+    width: 4px;
+    height: 28px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .section-name {
+    flex: 1;
+    font-weight: 500;
+  }
+  .section-count {
+    font-weight: 600;
+    color: var(--ink);
+    min-width: 32px;
+    text-align: right;
+  }
+  .section-pct {
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 44px;
+    text-align: right;
+  }
+
+  /* Print details */
+  .details-grid {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 0;
+    font-size: 13px;
+  }
+  .details-grid dt {
+    padding: 8px 0;
+    color: var(--muted);
+    font-weight: 500;
+    border-bottom: 1px solid #F0F0EA;
+  }
+  .details-grid dd {
+    padding: 8px 0;
+    font-weight: 500;
+    border-bottom: 1px solid #F0F0EA;
+  }
+
+  /* ── Panel visibility ── */
+  .preview-panel {
+    display: none;
+    min-height: 600px;
+    flex-direction: column;
+  }
+  .preview-panel.active { display: flex; }
+  .builder-panel { display: none; }
+  .builder-panel.active { display: flex; }
+
+  /* ════════════════════════════════════════════════════════════
+     ENHANCED PREVIEW — Book map, outline, page layouts
+     ════════════════════════════════════════════════════════════ */
+
+  /* Book map bar — horizontal proportional segments */
+  .book-map-bar {
+    display: flex;
+    height: 32px;
+    border-bottom: 1px solid var(--card-border);
+    overflow: hidden;
+    border-radius: 0 var(--radius) 0 0;
+  }
+  .book-map-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+    transition: opacity 0.15s, filter 0.15s;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    padding: 0 4px;
+    min-width: 0;
+  }
+  .book-map-seg:hover { filter: brightness(1.1); }
+  .book-map-seg.active { box-shadow: inset 0 -3px 0 rgba(255,255,255,0.6); }
+  .book-map-seg.meta-seg {
+    background: #AAA;
+    color: white;
+    font-size: 8px;
+  }
+
+  /* Preview layout: outline + main */
+  .preview-content {
+    display: flex;
+    flex: 1;
+    min-height: 568px;
+  }
+
+  /* Outline sidebar */
+  .outline-sidebar {
+    width: 250px;
+    min-width: 250px;
+    border-right: 1px solid var(--card-border);
+    padding: 16px;
+    overflow-y: auto;
+    max-height: 700px;
+  }
+  .outline-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .outline-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 2px;
+    font-size: 12px;
+  }
+  .outline-item:hover { background: #FAFAF8; }
+  .outline-item.active { background: var(--tint); }
+  .outline-item-icon {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    flex-shrink: 0;
+    color: white;
+    font-weight: 700;
+  }
+  .outline-item-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .outline-item-name {
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .outline-item-meta {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .outline-item-pages {
+    font-size: 10px;
+    color: var(--muted);
+    flex-shrink: 0;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .outline-divider {
+    height: 1px;
+    background: var(--card-border);
+    margin: 8px 0;
+  }
+
+  /* Preview main area */
+  .preview-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #EDEDEA;
+    border-radius: 0 0 var(--radius) 0;
+    position: relative;
+  }
+
+  /* Section header strip */
+  .section-header-strip {
+    padding: 16px 24px;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--card-border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .section-header-color {
+    width: 6px;
+    height: 40px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .section-header-info { flex: 1; }
+  .section-header-name {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .section-header-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .section-header-badges {
+    display: flex;
+    gap: 8px;
+  }
+  .sh-badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--tint);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  /* Page preview area */
+  .page-preview-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    gap: 24px;
+    position: relative;
+  }
+
+  /* Navigation arrows */
+  .nav-arrow {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    color: var(--ink);
+    transition: background 0.15s, border-color 0.15s;
+    flex-shrink: 0;
+    user-select: none;
+  }
+  .nav-arrow:hover { background: var(--tint); border-color: var(--accent); }
+  .nav-arrow.disabled { opacity: 0.3; cursor: default; pointer-events: none; }
+
+  /* The preview page itself */
+  .preview-page {
+    width: 380px;
+    background: white;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+    border-radius: 2px;
+    display: flex;
+    flex-direction: column;
+    padding: 32px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .preview-page.a5 { aspect-ratio: 0.707; }
+  .preview-page.a4 { aspect-ratio: 0.707; width: 420px; }
+
+  .page-footer {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 10px;
+    color: #999;
+    font-family: Georgia, serif;
+  }
+
+  /* Page counter + controls strip */
+  .page-controls-strip {
+    padding: 12px 24px;
+    background: var(--card-bg);
+    border-top: 1px solid var(--card-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .page-counter {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .page-counter strong { color: var(--ink); }
+  .page-dots {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .page-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--card-border);
+    cursor: pointer;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .page-dot:hover { background: var(--muted); }
+  .page-dot.active { background: var(--accent); transform: scale(1.3); }
+
+  .btn-export {
+    padding: 10px 24px;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-export:hover { background: var(--accent-hover); }
+
+  /* ── Chapter divider page styles ── */
+  .divider-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    height: 100%;
+    gap: 8px;
+  }
+  .divider-num {
+    font-family: Georgia, serif;
+    font-size: 56px;
+    font-weight: 300;
+    color: #DDD;
+    line-height: 1;
+  }
+  .divider-line {
+    width: 50px;
+    height: 1px;
+    background: #CCC;
+    margin: 4px 0;
+  }
+  .divider-title {
+    font-family: Georgia, serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .divider-meta {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── Puzzle page layouts ── */
+  .puzzle-page-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    padding-top: 8px;
+    gap: 8px;
+  }
+
+  /* 1-up layout */
+  .layout-1up {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    justify-content: center;
+  }
+  .layout-1up .puzzle-label {
+    font-size: 10px;
+    color: #666;
+    font-weight: 500;
+  }
+
+  /* 2-up layout (stacked vertically) */
+  .layout-2up {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+  }
+  .layout-2up .puzzle-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .layout-2up .puzzle-label {
+    font-size: 9px;
+    color: #888;
+  }
+
+  /* 4-up layout (2×2 grid) */
+  .layout-4up {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    padding: 0 8px;
+  }
+  .layout-4up .puzzle-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .layout-4up .puzzle-label {
+    font-size: 8px;
+    color: #888;
+  }
+
+  /* 6-up layout (2×3 grid) */
+  .layout-6up {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    padding: 0 4px;
+  }
+  .layout-6up .puzzle-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .layout-6up .puzzle-label {
+    font-size: 7px;
+    color: #888;
+  }
+
+  /* ── Grid SVG shapes ── */
+  .grid-svg { display: block; }
+
+  /* ── Cover page ── */
+  .cover-title {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    text-align: center;
+    letter-spacing: 0.03em;
+  }
+  .cover-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 8px;
+  }
+  .cover-year {
+    font-size: 48px;
+    font-weight: 800;
+    color: var(--tint);
+    margin-top: 20px;
+    text-align: center;
+  }
+  .cover-deco {
+    width: 60%;
+    aspect-ratio: 1;
+    border: 3px solid var(--accent);
+    border-radius: 8px;
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    grid-template-rows: repeat(3,1fr);
+    margin: 20px auto 0;
+    opacity: 0.15;
+  }
+  .cover-deco div { border: 1px solid var(--accent); }
+
+  /* ── TOC page ── */
+  .toc-heading {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    text-align: center;
+    font-family: Georgia, serif;
+  }
+  .toc-entry {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 11px;
+    color: var(--muted);
+    border-bottom: 1px dotted #E0E0D8;
+  }
+  .toc-entry span:first-child { color: var(--ink); font-weight: 500; }
+
+  /* ── Solutions page ── */
+  .solutions-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    width: 90%;
+  }
+  .sol-mini {
+    aspect-ratio: 1;
+    border: 1.5px solid #333;
+    border-radius: 1px;
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    grid-template-rows: repeat(3,1fr);
+  }
+  .sol-mini div { border: 0.5px solid #DDD; }
+  .sol-ref {
+    font-size: 6px;
+    color: #999;
+    text-align: center;
+    margin-bottom: 2px;
+    font-family: 'Courier New', monospace;
+  }
+  .sol-block { text-align: center; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    top: 72px;
+    right: 24px;
+    background: var(--ink);
+    color: white;
+    padding: 14px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 200;
+    transform: translateX(120%);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .toast.show { transform: translateX(0); }
+  .toast-check {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  /* ── Modal ── */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 300;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(2px);
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: white;
+    border-radius: var(--radius);
+    width: 440px;
+    max-width: 92vw;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+    overflow: hidden;
+  }
+  .modal-header {
+    padding: 20px 24px 0;
+  }
+  .modal-header h3 {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .modal-body {
+    padding: 20px 24px;
+  }
+  .modal-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 13px;
+    border-bottom: 1px solid #F0F0EA;
+  }
+  .modal-row-label { color: var(--muted); }
+  .modal-row-value { font-weight: 600; }
+  .modal-footer {
+    padding: 16px 24px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    border-top: 1px solid var(--card-border);
+  }
+  .btn-secondary {
+    padding: 10px 20px;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    background: white;
+    color: var(--ink);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-secondary:hover { background: #FAFAF8; }
+  .btn-primary {
+    padding: 10px 20px;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  /* ── Loading spinner ── */
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Progress bar in modal */
+  .progress-bar-container {
+    height: 6px;
+    background: var(--tint);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 16px;
+    display: none;
+  }
+  .progress-bar-container.active { display: block; }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  /* Layout type badge on page */
+  .layout-badge {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    font-size: 8px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: #EEF2FF;
+    color: #4F46E5;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  /* Section title on puzzle page */
+  .puzzle-page-header {
+    font-size: 10px;
+    font-weight: 600;
+    text-align: center;
+    color: #666;
+    margin-bottom: 2px;
+  }
+  .puzzle-page-diff {
+    font-size: 9px;
+    color: #999;
+    text-align: center;
+    font-style: italic;
+    margin-bottom: 6px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<header class="topbar">
+  <div class="topbar-brand">
+    Sudoku Production System
+    <span>/ Operator console</span>
+  </div>
+  <nav class="topbar-nav">
+    <button>Generate Sudoku</button>
+    <button>History</button>
+    <button class="active">Book Builder</button>
+  </nav>
+  <div class="topbar-account">
+    <div class="topbar-avatar">A</div>
+    Administrator
+  </div>
+</header>
+
+<!-- View tabs -->
+<div class="view-tabs">
+  <button class="view-tab active" data-view="builder">Builder</button>
+  <button class="view-tab" data-view="preview">Preview</button>
+</div>
+
+<!-- Content -->
+<div class="content-area">
+  <div class="content-panel">
+
+    <!-- Builder panel (unchanged) -->
+    <div class="builder-panel active" id="builderPanel">
+      <div class="builder">
+        <!-- Left sidebar -->
+        <div class="template-sidebar">
+          <h3>Plantilla de libro</h3>
+          <p class="subtitle">Selecciona el tipo de libro a generar</p>
+          <div class="template-list" id="templateList"></div>
+          <button class="btn-generate" id="btnGenerate">Generate Book</button>
+        </div>
+        <!-- Right info panel -->
+        <div class="info-panel" id="infoPanel"></div>
+      </div>
+    </div>
+
+    <!-- ═══ ENHANCED PREVIEW PANEL ═══ -->
+    <div class="preview-panel" id="previewPanel">
+      <!-- Book map bar -->
+      <div class="book-map-bar" id="bookMapBar"></div>
+      <!-- Main layout: outline + preview -->
+      <div class="preview-content">
+        <div class="outline-sidebar" id="outlineSidebar"></div>
+        <div class="preview-main">
+          <!-- Section header strip -->
+          <div class="section-header-strip" id="sectionHeader"></div>
+          <!-- Page preview area with nav arrows -->
+          <div class="page-preview-area">
+            <div class="nav-arrow" id="navPrev" title="Previous page">&#9664;</div>
+            <div id="previewPageContent"></div>
+            <div class="nav-arrow" id="navNext" title="Next page">&#9654;</div>
+          </div>
+          <!-- Page controls strip -->
+          <div class="page-controls-strip">
+            <div class="page-counter" id="pageCounter"></div>
+            <div class="page-dots" id="pageDots"></div>
+            <button class="btn-export" id="btnExport">Export Book</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="toast-check">&#10003;</div>
+  <span id="toastMsg"></span>
+</div>
+
+<!-- Export modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Export Book as PDF</h3>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" id="btnModalCancel">Cancel</button>
+      <button class="btn-primary" id="btnModalExport">Export PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// DATA — Templates with per-section layout details
+// ════════════════════════════════════════════════════════════
+const TEMPLATES = {
+  'a5-1': {
+    name: 'A5 \u00b7 1', pages: 128, puzzles: 118, levels: 5, solPerPage: 12,
+    subtitle: 'Solo cl\u00e1sico 9\u00d79 \u2014 el libro de Sudoku puro',
+    sections: [
+      { name: 'Cl\u00e1sico 9\u00d79 Beginner', count: 22, color: '#7CB342', ppg: 1, grid: '9x9', diff: 'Beginner' },
+      { name: 'Cl\u00e1sico 9\u00d79 Easy',     count: 24, color: '#8BC34A', ppg: 1, grid: '9x9', diff: 'Easy' },
+      { name: 'Cl\u00e1sico 9\u00d79 Medium',   count: 26, color: '#FDD835', ppg: 1, grid: '9x9', diff: 'Medium' },
+      { name: 'Cl\u00e1sico 9\u00d79 Hard',     count: 24, color: '#FF9800', ppg: 1, grid: '9x9', diff: 'Hard' },
+      { name: 'Cl\u00e1sico 9\u00d79 Expert',   count: 22, color: '#F44336', ppg: 1, grid: '9x9', diff: 'Expert' },
+    ],
+    format: 'A5 (148 \u00d7 210 mm)', ppg: '1', margins: '20 mm',
+    numbering: 'Consecutiva, f\u00e1cil a dif\u00edcil',
+    levelNames: 'Beginner, Easy, Medium, Hard, Expert',
+    solStart: '119 (10 p\u00e1ginas de soluciones)'
+  },
+  'a5-2': {
+    name: 'A5 \u00b7 2', pages: 128, puzzles: 118, levels: 5, solPerPage: 12,
+    subtitle: 'Cl\u00e1sico con Compact Twoduko y Compact TrioDoku',
+    sections: [
+      { name: 'Cl\u00e1sico 9\u00d79',    count: 86, color: '#5B7553', ppg: 1, grid: '9x9',              diff: 'Beg\u2013Exp' },
+      { name: 'Compact Twoduko',  count: 16, color: '#7986CB', ppg: 1, grid: 'compact-twodoku', diff: 'Med\u2013Hard' },
+      { name: 'Compact TrioDoku', count: 16, color: '#4DB6AC', ppg: 1, grid: 'compact-triodoku', diff: 'Hard\u2013Exp' },
+    ],
+    format: 'A5 (148 \u00d7 210 mm)', ppg: '1', margins: '20 mm',
+    numbering: 'Consecutiva, f\u00e1cil a dif\u00edcil',
+    levelNames: 'Beginner, Easy, Medium, Hard, Expert',
+    solStart: '119 (10 p\u00e1ginas de soluciones)'
+  },
+  'a5-3': {
+    name: 'A5 \u00b7 3', pages: 128, puzzles: 118, levels: 5, solPerPage: 12,
+    subtitle: 'Mezcla completa: Cl\u00e1sico, Twoduko, Compact Twoduko y Compact TrioDoku',
+    sections: [
+      { name: 'Cl\u00e1sico 9\u00d79',    count: 71, color: '#5B7553', ppg: 1, grid: '9x9',              diff: 'Beg\u2013Exp' },
+      { name: 'Twoduko',          count: 15, color: '#FF7043', ppg: 1, grid: 'twodoku',         diff: 'Med\u2013Hard' },
+      { name: 'Compact Twoduko',  count: 16, color: '#7986CB', ppg: 1, grid: 'compact-twodoku', diff: 'Med\u2013Hard' },
+      { name: 'Compact TrioDoku', count: 16, color: '#4DB6AC', ppg: 1, grid: 'compact-triodoku', diff: 'Hard\u2013Exp' },
+    ],
+    format: 'A5 (148 \u00d7 210 mm)', ppg: '1', margins: '20 mm',
+    numbering: 'Consecutiva, f\u00e1cil a dif\u00edcil',
+    levelNames: 'Beginner, Easy, Medium, Hard, Expert',
+    solStart: '119 (10 p\u00e1ginas de soluciones)'
+  },
+  'a4-1': {
+    name: 'A4 \u00b7 1', pages: 128, puzzles: 240, levels: 3, solPerPage: 12,
+    subtitle: '9 secciones con todas las variantes principales',
+    sections: [
+      { name: 'Cl\u00e1sico',           count: 48, color: '#5B7553', ppg: 4, grid: '9x9',                diff: 'F\u2013M\u2013D' },
+      { name: 'Compact Twoduko',  count: 24, color: '#7986CB', ppg: 4, grid: 'compact-twodoku',   diff: 'F\u2013M\u2013D' },
+      { name: 'Wide Diagonal Trio', count: 24, color: '#9575CD', ppg: 1, grid: 'wide-diagonal-trio', diff: 'F\u2013M\u2013D' },
+      { name: 'Compact TrioDoku', count: 24, color: '#4DB6AC', ppg: 1, grid: 'compact-triodoku',  diff: 'F\u2013M\u2013D' },
+      { name: 'Gattai-3',        count: 24, color: '#FF7043', ppg: 1, grid: 'gattai-3',          diff: 'F\u2013M\u2013D' },
+      { name: 'Butterfly',       count: 24, color: '#EC407A', ppg: 1, grid: 'butterfly',         diff: 'F\u2013M\u2013D' },
+      { name: 'Sohei',           count: 24, color: '#AB47BC', ppg: 1, grid: 'sohei',             diff: 'F\u2013M\u2013D' },
+      { name: 'Samurai',         count: 24, color: '#42A5F5', ppg: 1, grid: 'samurai',           diff: 'F\u2013M\u2013D' },
+      { name: 'Windmill',        count: 24, color: '#FFA726', ppg: 1, grid: 'windmill',          diff: 'F\u2013M\u2013D' },
+    ],
+    format: 'A4 (210 \u00d7 297 mm)', ppg: '4 (cl\u00e1sico, Duo) o 1', margins: '20 mm',
+    numbering: 'Consecutiva, f\u00e1cil a dif\u00edcil',
+    levelNames: 'F\u00e1cil, Medio, Dif\u00edcil',
+    solStart: '109 (20 p\u00e1ginas de soluciones)'
+  },
+  'a4-junior-7': {
+    name: 'A4 Junior 7\u20139', pages: 32, puzzles: 104, levels: 2, solPerPage: 12,
+    subtitle: 'Para ni\u00f1os de 7 a 9 a\u00f1os \u2014 grillas 4\u00d74 y 6\u00d76',
+    sections: [
+      { name: 'C\u00f3mo jugar',     count: 1,  color: '#78909C', ppg: 1, grid: 'instructions', diff: '\u2014' },
+      { name: '4\u00d74 Cl\u00e1sico',       count: 24, color: '#7CB342', ppg: 6, grid: '4x4',              diff: 'F\u00e1cil' },
+      { name: '4\u00d74 Duo',          count: 16, color: '#8BC34A', ppg: 4, grid: '4x4-duo',           diff: 'F\u00e1cil' },
+      { name: '6\u00d76 Cl\u00e1sico',       count: 24, color: '#5B7553', ppg: 4, grid: '6x6',              diff: 'F\u2013M' },
+      { name: '6\u00d76 Duo',          count: 16, color: '#7986CB', ppg: 4, grid: '6x6-duo',           diff: 'F\u2013M' },
+      { name: '6\u00d76 Trio',         count: 16, color: '#4DB6AC', ppg: 2, grid: '6x6-trio',          diff: 'Medio' },
+    ],
+    format: 'A4 (210 \u00d7 297 mm)', ppg: '6, 4 o 2', margins: '20 mm',
+    numbering: 'Consecutiva, f\u00e1cil a medio',
+    levelNames: 'F\u00e1cil, Medio',
+    solStart: '25 (8 p\u00e1ginas de soluciones)'
+  },
+  'a4-junior-9': {
+    name: 'A4 Junior 9\u201312', pages: 32, puzzles: 75, levels: 3, solPerPage: 12,
+    subtitle: 'Para ni\u00f1os de 9 a 12 a\u00f1os \u2014 6\u00d76 y 9\u00d79 con variantes',
+    sections: [
+      { name: '6\u00d76 Cl\u00e1sico/Duo/Trio', count: 18, color: '#5B7553', ppg: 4, grid: '6x6',              diff: 'MF\u2013F' },
+      { name: '9\u00d79 Cl\u00e1sico',           count: 12, color: '#7CB342', ppg: 2, grid: '9x9',              diff: 'F\u2013M' },
+      { name: 'Twoduko',              count: 10, color: '#FF7043', ppg: 1, grid: 'twodoku',         diff: 'F\u2013M' },
+      { name: 'Compact Twoduko',      count: 10, color: '#7986CB', ppg: 2, grid: 'compact-twodoku', diff: 'F\u2013M' },
+      { name: 'Wide Diagonal Trio',   count: 10, color: '#9575CD', ppg: 1, grid: 'wide-diagonal-trio', diff: 'Medio' },
+      { name: 'Compact TrioDoku',     count: 15, color: '#4DB6AC', ppg: 1, grid: 'compact-triodoku', diff: 'Medio' },
+    ],
+    format: 'A4 (210 \u00d7 297 mm)', ppg: '4, 2 o 1', margins: '20 mm',
+    numbering: 'Consecutiva, muy f\u00e1cil a medio',
+    levelNames: 'Muy f\u00e1cil, F\u00e1cil, Medio',
+    solStart: '25 (8 p\u00e1ginas de soluciones)'
+  }
+};
+
+const TEMPLATE_SUMMARIES = {
+  'a5-1': '128 p\u00e1gs \u00b7 Solo cl\u00e1sico 9\u00d79',
+  'a5-2': '128 p\u00e1gs \u00b7 Cl\u00e1sico + Duo + Trio',
+  'a5-3': '128 p\u00e1gs \u00b7 4 variantes',
+  'a4-1': '128 p\u00e1gs \u00b7 9 secciones',
+  'a4-junior-7': '32 p\u00e1gs \u00b7 4\u00d74 y 6\u00d76',
+  'a4-junior-9': '32 p\u00e1gs \u00b7 6\u00d76 y 9\u00d79',
+};
+
+let selectedTemplate = 'a5-3';
+let currentOutlineIdx = 0;   // which outline item is selected
+let currentPageInSection = 0; // which page within that item
+let bookStructure = [];       // calculated book structure
+
+// ════════════════════════════════════════════════════════════
+// SVG Grid Shape Renderers
+// ════════════════════════════════════════════════════════════
+
+function svgGrid9x9(size, color) {
+  color = color || '#333';
+  const s = size || 120;
+  const c = s / 9;
+  let lines = '';
+  // Thin cell lines
+  for (let i = 1; i < 9; i++) {
+    const w = (i % 3 === 0) ? 1.5 : 0.4;
+    const clr = (i % 3 === 0) ? color : '#BBB';
+    lines += `<line x1="${i*c}" y1="0" x2="${i*c}" y2="${s}" stroke="${clr}" stroke-width="${w}"/>`;
+    lines += `<line x1="0" y1="${i*c}" x2="${s}" y2="${i*c}" stroke="${clr}" stroke-width="${w}"/>`;
+  }
+  return `<svg class="grid-svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
+    <rect width="${s}" height="${s}" fill="white" stroke="${color}" stroke-width="2"/>
+    ${lines}
+  </svg>`;
+}
+
+function svgGrid6x6(size, color) {
+  color = color || '#333';
+  const s = size || 90;
+  const c = s / 6;
+  let lines = '';
+  for (let i = 1; i < 6; i++) {
+    const thickH = (i % 2 === 0);
+    const thickV = (i % 3 === 0);
+    lines += `<line x1="${i*c}" y1="0" x2="${i*c}" y2="${s}" stroke="${thickV ? color : '#BBB'}" stroke-width="${thickV ? 1.4 : 0.4}"/>`;
+    lines += `<line x1="0" y1="${i*c}" x2="${s}" y2="${i*c}" stroke="${thickH ? color : '#BBB'}" stroke-width="${thickH ? 1.4 : 0.4}"/>`;
+  }
+  return `<svg class="grid-svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
+    <rect width="${s}" height="${s}" fill="white" stroke="${color}" stroke-width="2"/>
+    ${lines}
+  </svg>`;
+}
+
+function svgGrid4x4(size, color) {
+  color = color || '#333';
+  const s = size || 72;
+  const c = s / 4;
+  let lines = '';
+  for (let i = 1; i < 4; i++) {
+    const thick = (i === 2);
+    lines += `<line x1="${i*c}" y1="0" x2="${i*c}" y2="${s}" stroke="${thick ? color : '#BBB'}" stroke-width="${thick ? 1.4 : 0.4}"/>`;
+    lines += `<line x1="0" y1="${i*c}" x2="${s}" y2="${i*c}" stroke="${thick ? color : '#BBB'}" stroke-width="${thick ? 1.4 : 0.4}"/>`;
+  }
+  return `<svg class="grid-svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
+    <rect width="${s}" height="${s}" fill="white" stroke="${color}" stroke-width="2"/>
+    ${lines}
+  </svg>`;
+}
+
+// Two overlapping 9×9 grids (diagonal offset)
+function svgTwodoku(size, color) {
+  color = color || '#333';
+  const s = size || 160;
+  const g = s * 0.65; // each grid size
+  const off = s - g;  // offset
+  return `<svg class="grid-svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
+    <rect x="0" y="0" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.5" rx="1"/>
+    <rect x="${off}" y="${off}" width="${g}" height="${g}" fill="rgba(255,255,255,0.85)" stroke="${color}" stroke-width="1.5" rx="1"/>
+    <rect x="${off}" y="${off}" width="${g-off}" height="${g-off}" fill="rgba(200,210,195,0.25)" stroke="none"/>
+    ${gridLines9(0, 0, g, color)}
+    ${gridLines9(off, off, g, color)}
+  </svg>`;
+}
+
+// Compact Twodoku (more overlap)
+function svgCompactTwodoku(size, color) {
+  color = color || '#333';
+  const s = size || 150;
+  const g = s * 0.72;
+  const off = s - g;
+  return `<svg class="grid-svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
+    <rect x="0" y="0" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.5" rx="1"/>
+    <rect x="${off}" y="${off}" width="${g}" height="${g}" fill="rgba(255,255,255,0.85)" stroke="${color}" stroke-width="1.5" rx="1"/>
+    <rect x="${off}" y="${off}" width="${g-off}" height="${g-off}" fill="rgba(200,210,195,0.3)" stroke="none"/>
+    ${gridLines9(0, 0, g, color)}
+    ${gridLines9(off, off, g, color)}
+  </svg>`;
+}
+
+// Three grids in a row, overlapping
+function svgCompactTriodoku(size, color) {
+  color = color || '#333';
+  const w = size || 190;
+  const h = w * 0.55;
+  const g = h;         // each grid is square, h×h
+  const stepX = (w - g) / 2;
+  return `<svg class="grid-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="0" y="0" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="${stepX}" y="0" width="${g}" height="${g}" fill="rgba(255,255,255,0.85)" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="${stepX*2}" y="0" width="${g}" height="${g}" fill="rgba(255,255,255,0.85)" stroke="${color}" stroke-width="1.3" rx="1"/>
+    ${gridLines9(0, 0, g, color)}
+    ${gridLines9(stepX, 0, g, color)}
+    ${gridLines9(stepX*2, 0, g, color)}
+  </svg>`;
+}
+
+// Wide Diagonal Trio: three grids offset diagonally
+function svgWideDiagonalTrio(size, color) {
+  color = color || '#333';
+  const w = size || 200;
+  const h = w * 0.7;
+  const g = h * 0.55;
+  const positions = [
+    [0, 0],
+    [w/2 - g/2, h/2 - g/2],
+    [w - g, h - g]
+  ];
+  let rects = '';
+  positions.forEach(([x, y], i) => {
+    rects += `<rect x="${x}" y="${y}" width="${g}" height="${g}" fill="${i === 0 ? 'white' : 'rgba(255,255,255,0.85)'}" stroke="${color}" stroke-width="1.3" rx="1"/>`;
+  });
+  let grids = '';
+  positions.forEach(([x, y]) => { grids += gridLines9(x, y, g, color); });
+  return `<svg class="grid-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    ${rects}${grids}
+  </svg>`;
+}
+
+// Gattai-3: three grids connected linearly
+function svgGattai3(size, color) {
+  color = color || '#333';
+  const w = size || 200;
+  const h = w * 0.5;
+  const g = h * 0.9;
+  const stepX = (w - g) / 2;
+  return `<svg class="grid-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="0" y="${(h-g)/2}" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="${stepX}" y="${(h-g)/2}" width="${g}" height="${g}" fill="rgba(255,255,255,0.85)" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="${stepX*2}" y="${(h-g)/2}" width="${g}" height="${g}" fill="rgba(255,255,255,0.85)" stroke="${color}" stroke-width="1.3" rx="1"/>
+  </svg>`;
+}
+
+// Butterfly: 4 grids sharing a central overlap
+function svgButterfly(size, color) {
+  color = color || '#333';
+  const s = size || 170;
+  const g = s * 0.58;
+  const off = s - g;
+  return `<svg class="grid-svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
+    <rect x="0" y="0" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="${off}" y="0" width="${g}" height="${g}" fill="rgba(255,255,255,0.85)" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="0" y="${off}" width="${g}" height="${g}" fill="rgba(255,255,255,0.85)" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="${off}" y="${off}" width="${g}" height="${g}" fill="rgba(255,255,255,0.85)" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="${off}" y="${off}" width="${g-off}" height="${g-off}" fill="rgba(200,210,195,0.2)" stroke="none"/>
+  </svg>`;
+}
+
+// Samurai: 5 grids in a + pattern
+function svgSamurai(size, color) {
+  color = color || '#333';
+  const s = size || 190;
+  const g = s * 0.42;
+  const mid = (s - g) / 2;
+  const positions = [
+    [0, 0], [s - g, 0],       // top-left, top-right
+    [mid, mid],                 // center
+    [0, s - g], [s - g, s - g] // bottom-left, bottom-right
+  ];
+  let html = `<svg class="grid-svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">`;
+  positions.forEach(([x, y], i) => {
+    html += `<rect x="${x}" y="${y}" width="${g}" height="${g}" fill="${i === 0 ? 'white' : 'rgba(255,255,255,0.9)'}" stroke="${color}" stroke-width="1.3" rx="1"/>`;
+  });
+  // Overlap indicators
+  const ov = g * 0.33;
+  html += `<rect x="${g-ov}" y="${g-ov}" width="${ov}" height="${ov}" fill="rgba(200,210,195,0.3)" rx="1"/>`;
+  html += `<rect x="${s-g}" y="${g-ov}" width="${ov}" height="${ov}" fill="rgba(200,210,195,0.3)" rx="1"/>`;
+  html += `<rect x="${g-ov}" y="${s-g}" width="${ov}" height="${ov}" fill="rgba(200,210,195,0.3)" rx="1"/>`;
+  html += `<rect x="${s-g}" y="${s-g}" width="${ov}" height="${ov}" fill="rgba(200,210,195,0.3)" rx="1"/>`;
+  html += '</svg>';
+  return html;
+}
+
+// Sohei: 4 grids in a cross/L pattern
+function svgSohei(size, color) {
+  color = color || '#333';
+  const w = size || 190;
+  const h = w * 0.75;
+  const g = w * 0.4;
+  const positions = [
+    [0, 0],
+    [w * 0.3, h * 0.15],
+    [w * 0.6, 0],
+    [w * 0.3, h - g]
+  ];
+  let html = `<svg class="grid-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
+  positions.forEach(([x, y], i) => {
+    html += `<rect x="${x}" y="${y}" width="${g}" height="${g}" fill="${i === 0 ? 'white' : 'rgba(255,255,255,0.9)'}" stroke="${color}" stroke-width="1.3" rx="1"/>`;
+  });
+  html += '</svg>';
+  return html;
+}
+
+// Windmill: 4 grids rotated around center
+function svgWindmill(size, color) {
+  color = color || '#333';
+  const s = size || 180;
+  const g = s * 0.45;
+  const c = s / 2;
+  const off = g * 0.3;
+  const positions = [
+    [c - g + off, 0],           // top
+    [s - g, c - off],           // right
+    [c - off, s - g],           // bottom
+    [0, c - g + off]            // left
+  ];
+  let html = `<svg class="grid-svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">`;
+  positions.forEach(([x, y], i) => {
+    html += `<rect x="${x}" y="${y}" width="${g}" height="${g}" fill="${i === 0 ? 'white' : 'rgba(255,255,255,0.9)'}" stroke="${color}" stroke-width="1.3" rx="1"/>`;
+  });
+  // Center overlap
+  html += `<rect x="${c-off}" y="${c-off}" width="${off*2}" height="${off*2}" fill="rgba(200,210,195,0.3)" rx="1"/>`;
+  html += '</svg>';
+  return html;
+}
+
+// 4×4 Duo: two 4×4 grids side by side
+function svg4x4Duo(size, color) {
+  color = color || '#333';
+  const w = size || 100;
+  const g = w * 0.44;
+  const gap = w * 0.12;
+  return `<svg class="grid-svg" width="${w}" height="${g}" viewBox="0 0 ${w} ${g}">
+    <rect x="0" y="0" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="${g + gap}" y="0" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <line x1="${g/2}" y1="0" x2="${g/2}" y2="${g}" stroke="#BBB" stroke-width="0.4"/>
+    <line x1="0" y1="${g/2}" x2="${g}" y2="${g/2}" stroke="#BBB" stroke-width="0.4"/>
+    <line x1="${g+gap+g/2}" y1="0" x2="${g+gap+g/2}" y2="${g}" stroke="#BBB" stroke-width="0.4"/>
+    <line x1="${g+gap}" y1="${g/2}" x2="${g+gap+g}" y2="${g/2}" stroke="#BBB" stroke-width="0.4"/>
+  </svg>`;
+}
+
+// 6×6 Duo: two 6×6 grids side by side
+function svg6x6Duo(size, color) {
+  color = color || '#333';
+  const w = size || 120;
+  const g = w * 0.44;
+  const gap = w * 0.12;
+  return `<svg class="grid-svg" width="${w}" height="${g}" viewBox="0 0 ${w} ${g}">
+    <rect x="0" y="0" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="${g + gap}" y="0" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.3" rx="1"/>
+  </svg>`;
+}
+
+// 6×6 Trio: three 6×6 grids
+function svg6x6Trio(size, color) {
+  color = color || '#333';
+  const w = size || 160;
+  const g = w * 0.3;
+  const gap = (w - 3 * g) / 2;
+  return `<svg class="grid-svg" width="${w}" height="${g}" viewBox="0 0 ${w} ${g}">
+    <rect x="0" y="0" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="${g+gap}" y="0" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.3" rx="1"/>
+    <rect x="${2*(g+gap)}" y="0" width="${g}" height="${g}" fill="white" stroke="${color}" stroke-width="1.3" rx="1"/>
+  </svg>`;
+}
+
+// Instructions page icon
+function svgInstructions(size) {
+  const s = size || 100;
+  return `<svg class="grid-svg" width="${s}" height="${s * 0.8}" viewBox="0 0 ${s} ${s * 0.8}">
+    <rect width="${s}" height="${s*0.8}" fill="white" stroke="#999" stroke-width="1" rx="2"/>
+    <text x="${s/2}" y="${s*0.35}" text-anchor="middle" font-size="10" fill="#888" font-family="Georgia,serif">C\u00f3mo</text>
+    <text x="${s/2}" y="${s*0.55}" text-anchor="middle" font-size="10" fill="#888" font-family="Georgia,serif">jugar</text>
+    <line x1="${s*0.2}" y1="${s*0.65}" x2="${s*0.8}" y2="${s*0.65}" stroke="#DDD" stroke-width="1"/>
+  </svg>`;
+}
+
+// Helper: draw 9×9 internal lines for a sub-grid at (x,y) with size g
+function gridLines9(x, y, g, color) {
+  const c = g / 9;
+  let lines = '';
+  for (let i = 1; i < 9; i++) {
+    if (i % 3 === 0) {
+      lines += `<line x1="${x + i*c}" y1="${y}" x2="${x + i*c}" y2="${y + g}" stroke="${color}" stroke-width="0.8" opacity="0.5"/>`;
+      lines += `<line x1="${x}" y1="${y + i*c}" x2="${x + g}" y2="${y + i*c}" stroke="${color}" stroke-width="0.8" opacity="0.5"/>`;
+    }
+  }
+  return lines;
+}
+
+// Master renderer
+function renderGridSVG(gridType, size, color) {
+  switch (gridType) {
+    case '9x9':                return svgGrid9x9(size, color);
+    case '6x6':                return svgGrid6x6(size, color);
+    case '4x4':                return svgGrid4x4(size, color);
+    case 'twodoku':            return svgTwodoku(size, color);
+    case 'compact-twodoku':    return svgCompactTwodoku(size, color);
+    case 'compact-triodoku':   return svgCompactTriodoku(size, color);
+    case 'wide-diagonal-trio': return svgWideDiagonalTrio(size, color);
+    case 'gattai-3':           return svgGattai3(size, color);
+    case 'butterfly':          return svgButterfly(size, color);
+    case 'samurai':            return svgSamurai(size, color);
+    case 'sohei':              return svgSohei(size, color);
+    case 'windmill':           return svgWindmill(size, color);
+    case '4x4-duo':            return svg4x4Duo(size, color);
+    case '6x6-duo':            return svg6x6Duo(size, color);
+    case '6x6-trio':           return svg6x6Trio(size, color);
+    case 'instructions':       return svgInstructions(size);
+    default:                   return svgGrid9x9(size, color);
+  }
+}
+
+// Size for the grid SVG based on layout type
+function gridSizeForLayout(ppg, isA4) {
+  const pageW = isA4 ? 356 : 316; // usable width inside page padding
+  switch (ppg) {
+    case 1: return isA4 ? 200 : 170;
+    case 2: return isA4 ? 160 : 140;
+    case 4: return isA4 ? 130 : 110;
+    case 6: return isA4 ? 100 : 80;
+    default: return 140;
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// Build book structure — pages per section
+// ════════════════════════════════════════════════════════════
+function calculateBookStructure(templateKey) {
+  const t = TEMPLATES[templateKey];
+  const structure = [];
+  let pageNum = 1;
+
+  // Cover
+  structure.push({
+    type: 'cover', label: 'Portada', pageStart: pageNum, pageEnd: pageNum,
+    totalPages: 1, section: null, sectionIdx: -1
+  });
+  pageNum++;
+
+  // TOC
+  structure.push({
+    type: 'toc', label: 'Contenido', pageStart: pageNum, pageEnd: pageNum,
+    totalPages: 1, section: null, sectionIdx: -1
+  });
+  pageNum++;
+
+  // Each section: divider page + puzzle pages
+  t.sections.forEach((sec, idx) => {
+    const puzzlePages = Math.ceil(sec.count / sec.ppg);
+    const totalSectionPages = 1 + puzzlePages; // 1 divider + puzzle pages
+    structure.push({
+      type: 'section',
+      label: sec.name,
+      pageStart: pageNum,
+      pageEnd: pageNum + totalSectionPages - 1,
+      totalPages: totalSectionPages,
+      puzzlePages: puzzlePages,
+      section: sec,
+      sectionIdx: idx
+    });
+    pageNum += totalSectionPages;
+  });
+
+  // Solutions
+  const totalPuzzles = t.sections.reduce((s, sec) => s + sec.count, 0);
+  const solPages = Math.ceil(totalPuzzles / t.solPerPage);
+  structure.push({
+    type: 'solutions', label: 'Soluciones', pageStart: pageNum, pageEnd: pageNum + solPages - 1,
+    totalPages: solPages, section: null, sectionIdx: -1
+  });
+
+  return structure;
+}
+
+// ════════════════════════════════════════════════════════════
+// Build template list (Builder tab — unchanged)
+// ════════════════════════════════════════════════════════════
+function buildTemplateList() {
+  const list = document.getElementById('templateList');
+  const keys = Object.keys(TEMPLATES);
+  list.innerHTML = keys.map(key => {
+    const t = TEMPLATES[key];
+    return `
+      <div class="template-option${key === selectedTemplate ? ' selected' : ''}" data-key="${key}">
+        <div class="template-radio"><div class="template-radio-inner"></div></div>
+        <div class="template-info">
+          <h4>${t.name}</h4>
+          <p>${TEMPLATE_SUMMARIES[key]}</p>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  list.querySelectorAll('.template-option').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedTemplate = el.dataset.key;
+      list.querySelectorAll('.template-option').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      renderInfoPanel();
+    });
+  });
+}
+
+// ── Render info panel (Builder tab — unchanged) ──
+function renderInfoPanel() {
+  const t = TEMPLATES[selectedTemplate];
+  const totalCount = t.sections.reduce((s, sec) => s + sec.count, 0);
+  const panel = document.getElementById('infoPanel');
+  panel.innerHTML = `
+    <h2>${t.name}</h2>
+    <p class="info-subtitle">${t.subtitle}</p>
+
+    <div class="kpi-row">
+      <div class="kpi-box">
+        <div class="kpi-value">${t.pages}</div>
+        <div class="kpi-label">P\u00e1ginas</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-value">${t.puzzles}</div>
+        <div class="kpi-label">Puzzles</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-value">${t.levels}</div>
+        <div class="kpi-label">Niveles</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-value">${t.solPerPage}</div>
+        <div class="kpi-label">Sol/P\u00e1g</div>
+      </div>
+    </div>
+
+    <div class="section-heading">Contenido del libro</div>
+    <div class="section-list">
+      ${t.sections.map(sec => {
+        const pct = ((sec.count / totalCount) * 100).toFixed(0);
+        return `
+          <div class="section-row">
+            <div class="section-color-bar" style="background:${sec.color}"></div>
+            <div class="section-name">${sec.name}</div>
+            <div class="section-count">${sec.count}</div>
+            <div class="section-pct">${pct}%</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div class="section-heading">Detalles de impresi\u00f3n</div>
+    <dl class="details-grid">
+      <dt>Formato</dt><dd>${t.format}</dd>
+      <dt>Puzzles por p\u00e1gina</dt><dd>${t.ppg}</dd>
+      <dt>M\u00e1rgenes</dt><dd>${t.margins}</dd>
+      <dt>Soluciones por p\u00e1gina</dt><dd>${t.solPerPage}</dd>
+      <dt>Numeraci\u00f3n</dt><dd>${t.numbering}</dd>
+      <dt>Niveles</dt><dd>${t.levelNames}</dd>
+      <dt>Soluciones desde p\u00e1g.</dt><dd>${t.solStart}</dd>
+    </dl>
+  `;
+}
+
+// ════════════════════════════════════════════════════════════
+// View tab switching
+// ════════════════════════════════════════════════════════════
+document.querySelectorAll('.view-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const view = tab.dataset.view;
+    document.getElementById('builderPanel').classList.toggle('active', view === 'builder');
+    document.getElementById('previewPanel').classList.toggle('active', view === 'preview');
+  });
+});
+
+// ════════════════════════════════════════════════════════════
+// Generate book — switch to preview
+// ════════════════════════════════════════════════════════════
+document.getElementById('btnGenerate').addEventListener('click', function() {
+  const btn = this;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Generating\u2026';
+
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.textContent = 'Generate Book';
+
+    // Switch to preview
+    document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.view-tab')[1].classList.add('active');
+    document.getElementById('builderPanel').classList.remove('active');
+    document.getElementById('previewPanel').classList.add('active');
+
+    buildPreview();
+    showToast(`Book generated \u2014 ${TEMPLATES[selectedTemplate].puzzles} puzzles assigned from catalogue`);
+  }, 1800);
+});
+
+// ════════════════════════════════════════════════════════════
+// ENHANCED PREVIEW — Build & Render
+// ════════════════════════════════════════════════════════════
+function buildPreview() {
+  const t = TEMPLATES[selectedTemplate];
+  bookStructure = calculateBookStructure(selectedTemplate);
+  currentOutlineIdx = 0;
+  currentPageInSection = 0;
+
+  buildBookMapBar();
+  buildOutlineSidebar();
+  renderCurrentPage();
+}
+
+// ── Book map bar ──
+function buildBookMapBar() {
+  const t = TEMPLATES[selectedTemplate];
+  const bar = document.getElementById('bookMapBar');
+  const totalPages = bookStructure.reduce((s, item) => s + item.totalPages, 0);
+
+  bar.innerHTML = bookStructure.map((item, idx) => {
+    const pct = Math.max((item.totalPages / totalPages) * 100, 2.5); // min 2.5% for visibility
+    let bg = '#AAA';
+    if (item.type === 'section') bg = item.section.color;
+    else if (item.type === 'solutions') bg = '#78909C';
+    const cls = idx === currentOutlineIdx ? 'book-map-seg active' : 'book-map-seg';
+    const extraCls = (item.type !== 'section') ? ' meta-seg' : '';
+    const label = item.label.length > 15 ? item.label.substring(0, 13) + '\u2026' : item.label;
+    return `<div class="${cls}${extraCls}" style="width:${pct}%;background:${bg}" data-idx="${idx}" title="${item.label} (p. ${item.pageStart}\u2013${item.pageEnd})">${pct > 5 ? label : ''}</div>`;
+  }).join('');
+
+  bar.querySelectorAll('.book-map-seg').forEach(seg => {
+    seg.addEventListener('click', () => {
+      currentOutlineIdx = parseInt(seg.dataset.idx);
+      currentPageInSection = 0;
+      updateActiveStates();
+      renderCurrentPage();
+    });
+  });
+}
+
+// ── Outline sidebar ──
+function buildOutlineSidebar() {
+  const sidebar = document.getElementById('outlineSidebar');
+  let html = '<div class="outline-title">Mapa del libro</div>';
+
+  bookStructure.forEach((item, idx) => {
+    const isActive = idx === currentOutlineIdx;
+    const activeCls = isActive ? ' active' : '';
+
+    if (item.type === 'cover') {
+      html += `<div class="outline-item${activeCls}" data-idx="${idx}">
+        <div class="outline-item-icon" style="background:#AAA;font-size:8px;">\u{1F4D6}</div>
+        <div class="outline-item-body"><div class="outline-item-name">Portada</div></div>
+        <div class="outline-item-pages">p. ${item.pageStart}</div>
+      </div>`;
+    } else if (item.type === 'toc') {
+      html += `<div class="outline-item${activeCls}" data-idx="${idx}">
+        <div class="outline-item-icon" style="background:#AAA;font-size:8px;">\u{1F4CB}</div>
+        <div class="outline-item-body"><div class="outline-item-name">Contenido</div></div>
+        <div class="outline-item-pages">p. ${item.pageStart}</div>
+      </div>`;
+      html += '<div class="outline-divider"></div>';
+    } else if (item.type === 'section') {
+      const sec = item.section;
+      const ppgLabel = sec.ppg === 1 ? '1/p\u00e1g' : `${sec.ppg}/p\u00e1g`;
+      html += `<div class="outline-item${activeCls}" data-idx="${idx}">
+        <div class="outline-item-icon" style="background:${sec.color};">${item.sectionIdx + 1}</div>
+        <div class="outline-item-body">
+          <div class="outline-item-name">${sec.name}</div>
+          <div class="outline-item-meta">${sec.count} puzzles \u00b7 ${ppgLabel} \u00b7 ${sec.diff}</div>
+        </div>
+        <div class="outline-item-pages">p. ${item.pageStart}\u2013${item.pageEnd}</div>
+      </div>`;
+    } else if (item.type === 'solutions') {
+      html += '<div class="outline-divider"></div>';
+      html += `<div class="outline-item${activeCls}" data-idx="${idx}">
+        <div class="outline-item-icon" style="background:#78909C;font-size:8px;">\u2713</div>
+        <div class="outline-item-body">
+          <div class="outline-item-name">Soluciones</div>
+          <div class="outline-item-meta">${item.totalPages} p\u00e1ginas</div>
+        </div>
+        <div class="outline-item-pages">p. ${item.pageStart}\u2013${item.pageEnd}</div>
+      </div>`;
+    }
+  });
+
+  // Total
+  const totalPages = bookStructure[bookStructure.length - 1].pageEnd;
+  html += `<div style="margin-top:12px;padding:10px;text-align:center;font-size:11px;color:var(--muted);border-top:1px solid var(--card-border);">
+    <strong style="color:var(--ink);">${totalPages}</strong> p\u00e1ginas totales
+  </div>`;
+
+  sidebar.innerHTML = html;
+
+  sidebar.querySelectorAll('.outline-item').forEach(el => {
+    el.addEventListener('click', () => {
+      currentOutlineIdx = parseInt(el.dataset.idx);
+      currentPageInSection = 0;
+      updateActiveStates();
+      renderCurrentPage();
+    });
+  });
+}
+
+// ── Update active states across all navigators ──
+function updateActiveStates() {
+  // Outline
+  document.querySelectorAll('.outline-item').forEach((el, i) => {
+    el.classList.toggle('active', i === currentOutlineIdx);
+  });
+  // Book map
+  document.querySelectorAll('.book-map-seg').forEach((seg, i) => {
+    seg.classList.toggle('active', i === currentOutlineIdx);
+  });
+}
+
+// ── Render current page ──
+function renderCurrentPage() {
+  const t = TEMPLATES[selectedTemplate];
+  const isA4 = t.format.startsWith('A4');
+  const sizeClass = isA4 ? 'a4' : 'a5';
+  const item = bookStructure[currentOutlineIdx];
+  const container = document.getElementById('previewPageContent');
+
+  // Update section header strip
+  renderSectionHeader(item);
+
+  // Update nav arrow states
+  updateNavArrows(item);
+
+  // Render page content
+  let html = '';
+
+  if (item.type === 'cover') {
+    html = renderCoverPage(t, sizeClass);
+  } else if (item.type === 'toc') {
+    html = renderTocPage(t, sizeClass);
+  } else if (item.type === 'section') {
+    if (currentPageInSection === 0) {
+      // Section divider page
+      html = renderDividerPage(item, sizeClass);
+    } else {
+      // Puzzle page
+      html = renderPuzzlePage(item, sizeClass, isA4);
+    }
+  } else if (item.type === 'solutions') {
+    html = renderSolutionsPage(t, sizeClass, currentPageInSection);
+  }
+
+  container.innerHTML = html;
+
+  // Update page counter and dots
+  updatePageControls(item);
+}
+
+// ── Section header strip ──
+function renderSectionHeader(item) {
+  const header = document.getElementById('sectionHeader');
+
+  if (item.type === 'section') {
+    const sec = item.section;
+    const ppgLabel = sec.ppg === 1 ? '1 puzzle por p\u00e1gina' : `${sec.ppg} puzzles por p\u00e1gina`;
+    header.innerHTML = `
+      <div class="section-header-color" style="background:${sec.color}"></div>
+      <div class="section-header-info">
+        <div class="section-header-name">${sec.name}</div>
+        <div class="section-header-meta">${sec.count} puzzles \u00b7 ${item.puzzlePages} p\u00e1ginas de puzzles + 1 separador \u00b7 Dificultad: ${sec.diff}</div>
+      </div>
+      <div class="section-header-badges">
+        <span class="sh-badge">${ppgLabel}</span>
+        <span class="sh-badge">p. ${item.pageStart}\u2013${item.pageEnd}</span>
+      </div>
+    `;
+  } else if (item.type === 'solutions') {
+    header.innerHTML = `
+      <div class="section-header-color" style="background:#78909C"></div>
+      <div class="section-header-info">
+        <div class="section-header-name">Soluciones</div>
+        <div class="section-header-meta">${TEMPLATES[selectedTemplate].solPerPage} soluciones por p\u00e1gina \u00b7 ${item.totalPages} p\u00e1ginas</div>
+      </div>
+      <div class="section-header-badges">
+        <span class="sh-badge">p. ${item.pageStart}\u2013${item.pageEnd}</span>
+      </div>
+    `;
+  } else {
+    const label = item.type === 'cover' ? 'Portada' : 'Tabla de contenido';
+    header.innerHTML = `
+      <div class="section-header-color" style="background:#AAA"></div>
+      <div class="section-header-info">
+        <div class="section-header-name">${label}</div>
+        <div class="section-header-meta">P\u00e1gina ${item.pageStart} del libro</div>
+      </div>
+    `;
+  }
+}
+
+// ── Page renderers ──
+
+function renderCoverPage(t, sizeClass) {
+  return `<div class="preview-page ${sizeClass}" style="align-items:center;justify-content:center;">
+    <div class="cover-title">SUDOKU</div>
+    <div class="cover-subtitle">${t.subtitle}</div>
+    <div class="cover-year">2027</div>
+    <div class="cover-deco">${Array(9).fill('<div></div>').join('')}</div>
+    <div style="margin-top:auto;font-size:11px;color:var(--muted);padding-top:20px;">${t.name} \u00b7 ${t.pages} p\u00e1ginas \u00b7 ${t.puzzles} puzzles</div>
+    <div class="page-footer">1</div>
+  </div>`;
+}
+
+function renderTocPage(t, sizeClass) {
+  let entries = '';
+  let secPageNum = 3;
+  t.sections.forEach((sec, i) => {
+    const puzzlePages = Math.ceil(sec.count / sec.ppg);
+    entries += `<div class="toc-entry">
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${sec.color};flex-shrink:0;"></span>
+        ${sec.name}
+      </span>
+      <span>${secPageNum}</span>
+    </div>`;
+    secPageNum += 1 + puzzlePages;
+  });
+  entries += `<div class="toc-entry" style="margin-top:8px;"><span>Soluciones</span><span>${t.solStart.split(' ')[0]}</span></div>`;
+
+  return `<div class="preview-page ${sizeClass}" style="justify-content:flex-start;padding-top:48px;">
+    <div class="toc-heading">Contenido</div>
+    ${entries}
+    <div class="page-footer">2</div>
+  </div>`;
+}
+
+function renderDividerPage(item, sizeClass) {
+  const sec = item.section;
+  const puzzlePages = item.puzzlePages;
+  const ppgLabel = sec.ppg === 1 ? '1 puzzle por p\u00e1gina' : `${sec.ppg} puzzles por p\u00e1gina`;
+
+  return `<div class="preview-page ${sizeClass}" style="align-items:center;justify-content:center;">
+    <div class="divider-num">${item.sectionIdx + 1}</div>
+    <div class="divider-line"></div>
+    <div class="divider-title">${sec.name}</div>
+    <div class="divider-meta">${sec.count} puzzles \u00b7 ${ppgLabel} \u00b7 ${sec.diff}</div>
+    <div style="margin-top:24px;opacity:0.5;">
+      ${renderGridSVG(sec.grid, 90, sec.color)}
+    </div>
+    <div class="page-footer">${item.pageStart}</div>
+  </div>`;
+}
+
+function renderPuzzlePage(item, sizeClass, isA4) {
+  const sec = item.section;
+  const ppg = sec.ppg;
+  const pageIdx = currentPageInSection - 1; // 0-based puzzle page index
+  const puzzleStart = pageIdx * ppg + 1;
+  const puzzleEnd = Math.min(puzzleStart + ppg - 1, sec.count);
+  const puzzlesOnPage = puzzleEnd - puzzleStart + 1;
+  const pageNum = item.pageStart + currentPageInSection;
+  const gridSize = gridSizeForLayout(ppg, isA4);
+
+  // Cumulative puzzle number offset: count all puzzles in previous sections
+  const t = TEMPLATES[selectedTemplate];
+  let cumulativeOffset = 0;
+  for (let i = 0; i < item.sectionIdx; i++) {
+    cumulativeOffset += t.sections[i].count;
+  }
+
+  let layoutClass = 'layout-1up';
+  if (ppg === 2) layoutClass = 'layout-2up';
+  else if (ppg === 4) layoutClass = 'layout-4up';
+  else if (ppg === 6) layoutClass = 'layout-6up';
+
+  let slots = '';
+  for (let p = 0; p < puzzlesOnPage; p++) {
+    const num = cumulativeOffset + puzzleStart + p;
+    slots += `<div class="puzzle-slot">
+      <div class="puzzle-label">#${num}</div>
+      ${renderGridSVG(sec.grid, gridSize, sec.color)}
+    </div>`;
+  }
+
+  const ppgLabel = ppg === 1 ? '1 per page' : `${ppg} per page`;
+
+  return `<div class="preview-page ${sizeClass}" style="justify-content:flex-start;padding-top:24px;">
+    <div class="layout-badge">${ppgLabel}</div>
+    <div class="puzzle-page-header" style="color:${sec.color}">${sec.name}</div>
+    <div class="puzzle-page-diff">${sec.diff}</div>
+    <div class="puzzle-page-content">
+      <div class="${layoutClass}">
+        ${slots}
+      </div>
+    </div>
+    <div class="page-footer">${pageNum}</div>
+  </div>`;
+}
+
+function renderSolutionsPage(t, sizeClass, pageInSection) {
+  const totalPuzzles = t.sections.reduce((s, sec) => s + sec.count, 0);
+  const solStart = pageInSection * t.solPerPage + 1;
+  const solEnd = Math.min(solStart + t.solPerPage - 1, totalPuzzles);
+  const solCount = solEnd - solStart + 1;
+
+  // Build solutions grid
+  let minis = '';
+  for (let i = 0; i < solCount; i++) {
+    const num = solStart + i;
+    let cells = '';
+    for (let c = 0; c < 9; c++) cells += '<div></div>';
+    minis += `<div class="sol-block"><div class="sol-ref">#${num}</div><div class="sol-mini">${cells}</div></div>`;
+  }
+
+  const pageNum = bookStructure[currentOutlineIdx].pageStart + pageInSection;
+
+  return `<div class="preview-page ${sizeClass}" style="justify-content:flex-start;padding-top:36px;">
+    <div style="font-size:14px;font-weight:700;margin-bottom:4px;font-family:Georgia,serif;">Soluciones</div>
+    <div style="font-size:10px;color:var(--muted);margin-bottom:16px;">P\u00e1gina ${pageInSection + 1} \u2014 Puzzles #${solStart}\u2013#${solEnd}</div>
+    <div class="solutions-grid">
+      ${minis}
+    </div>
+    <div class="page-footer">${pageNum}</div>
+  </div>`;
+}
+
+// ── Page controls: counter, dots, nav arrows ──
+
+function updatePageControls(item) {
+  const counter = document.getElementById('pageCounter');
+  const dots = document.getElementById('pageDots');
+  const totalPagesInItem = item.totalPages;
+  const currentBookPage = item.pageStart + currentPageInSection;
+
+  // Counter
+  if (item.type === 'section') {
+    if (currentPageInSection === 0) {
+      counter.innerHTML = `P\u00e1gina <strong>${currentBookPage}</strong> \u00b7 Separador de secci\u00f3n`;
+    } else {
+      const sec = item.section;
+      const ppg = sec.ppg;
+      const pageIdx = currentPageInSection - 1;
+      const puzzleStart = pageIdx * ppg + 1;
+      const puzzleEnd = Math.min(puzzleStart + ppg - 1, sec.count);
+      counter.innerHTML = `P\u00e1gina <strong>${currentBookPage}</strong> \u00b7 Puzzles ${puzzleStart}\u2013${puzzleEnd} de ${sec.count}`;
+    }
+  } else if (item.type === 'solutions') {
+    counter.innerHTML = `P\u00e1gina <strong>${currentBookPage}</strong> \u00b7 Soluciones (${currentPageInSection + 1} de ${totalPagesInItem})`;
+  } else {
+    counter.innerHTML = `P\u00e1gina <strong>${currentBookPage}</strong>`;
+  }
+
+  // Dots (max 20 visible)
+  const maxDots = 20;
+  if (totalPagesInItem <= maxDots) {
+    dots.innerHTML = Array.from({ length: totalPagesInItem }, (_, i) => {
+      return `<div class="page-dot${i === currentPageInSection ? ' active' : ''}" data-page="${i}"></div>`;
+    }).join('');
+  } else {
+    // Show first few, ellipsis, last few
+    dots.innerHTML = `<span style="font-size:11px;color:var(--muted);">${currentPageInSection + 1} / ${totalPagesInItem}</span>`;
+  }
+
+  dots.querySelectorAll('.page-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      currentPageInSection = parseInt(dot.dataset.page);
+      renderCurrentPage();
+    });
+  });
+}
+
+function updateNavArrows(item) {
+  const prev = document.getElementById('navPrev');
+  const next = document.getElementById('navNext');
+
+  prev.classList.toggle('disabled', currentPageInSection === 0);
+  next.classList.toggle('disabled', currentPageInSection >= item.totalPages - 1);
+}
+
+// ── Nav arrow handlers ──
+document.getElementById('navPrev').addEventListener('click', () => {
+  if (currentPageInSection > 0) {
+    currentPageInSection--;
+    renderCurrentPage();
+  }
+});
+
+document.getElementById('navNext').addEventListener('click', () => {
+  const item = bookStructure[currentOutlineIdx];
+  if (currentPageInSection < item.totalPages - 1) {
+    currentPageInSection++;
+    renderCurrentPage();
+  }
+});
+
+// Keyboard navigation
+document.addEventListener('keydown', (e) => {
+  if (document.getElementById('previewPanel').classList.contains('active')) {
+    if (e.key === 'ArrowLeft') {
+      document.getElementById('navPrev').click();
+      e.preventDefault();
+    } else if (e.key === 'ArrowRight') {
+      document.getElementById('navNext').click();
+      e.preventDefault();
+    } else if (e.key === 'ArrowUp') {
+      if (currentOutlineIdx > 0) {
+        currentOutlineIdx--;
+        currentPageInSection = 0;
+        updateActiveStates();
+        renderCurrentPage();
+      }
+      e.preventDefault();
+    } else if (e.key === 'ArrowDown') {
+      if (currentOutlineIdx < bookStructure.length - 1) {
+        currentOutlineIdx++;
+        currentPageInSection = 0;
+        updateActiveStates();
+        renderCurrentPage();
+      }
+      e.preventDefault();
+    }
+  }
+});
+
+// ════════════════════════════════════════════════════════════
+// Export button
+// ════════════════════════════════════════════════════════════
+document.getElementById('btnExport').addEventListener('click', () => {
+  const t = TEMPLATES[selectedTemplate];
+  const modal = document.getElementById('modalBackdrop');
+  const body = document.getElementById('modalBody');
+  const isA4 = t.format.startsWith('A4');
+
+  body.innerHTML = `
+    <div class="modal-row"><span class="modal-row-label">Book</span><span class="modal-row-value">${t.name}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Pages</span><span class="modal-row-value">${t.pages}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Puzzles</span><span class="modal-row-value">${t.puzzles}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Sections</span><span class="modal-row-value">${t.sections.length}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Format</span><span class="modal-row-value">${isA4 ? 'A4' : 'A5'}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Color space</span><span class="modal-row-value">CMYK</span></div>
+    <div class="progress-bar-container" id="exportProgress">
+      <div class="progress-bar-fill" id="exportProgressFill"></div>
+    </div>
+  `;
+
+  document.getElementById('btnModalExport').disabled = false;
+  document.getElementById('btnModalExport').textContent = 'Export PDF';
+  modal.classList.add('show');
+});
+
+document.getElementById('btnModalCancel').addEventListener('click', () => {
+  document.getElementById('modalBackdrop').classList.remove('show');
+});
+
+document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    document.getElementById('modalBackdrop').classList.remove('show');
+  }
+});
+
+document.getElementById('btnModalExport').addEventListener('click', function() {
+  const btn = this;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,0.3);border-top-color:white;width:14px;height:14px;"></span> Exporting\u2026';
+
+  const progress = document.getElementById('exportProgress');
+  const fill = document.getElementById('exportProgressFill');
+  progress.classList.add('active');
+
+  let pct = 0;
+  const interval = setInterval(() => {
+    pct += Math.random() * 25 + 10;
+    if (pct > 95) pct = 95;
+    fill.style.width = pct + '%';
+  }, 300);
+
+  setTimeout(() => {
+    clearInterval(interval);
+    fill.style.width = '100%';
+    setTimeout(() => {
+      document.getElementById('modalBackdrop').classList.remove('show');
+      showToast('sudoku-collection-2027.pdf downloaded');
+    }, 400);
+  }, 1800);
+});
+
+// ── Toast ──
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 4000);
+}
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+buildTemplateList();
+renderInfoPanel();
+
+</script>
+</body>
+</html>

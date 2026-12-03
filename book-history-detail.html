@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book History &amp; Detail — Sudoku Production System</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #F6F6F2; --card-bg: #FFFFFF; --card-border: #E6E6DF;
+    --ink: #2B2F2A; --muted: #868B82; --accent: #5B7553; --accent-hover: #4A6344;
+    --tint: #EEF2EA; --radius: 12px;
+    --font: -apple-system, system-ui, 'Segoe UI', sans-serif;
+  }
+  body { font-family: var(--font); background: var(--bg); color: var(--ink); min-height: 900px; }
+
+  /* ── Top bar ── */
+  .topbar { display:flex; align-items:center; justify-content:space-between; height:56px; padding:0 24px; background:var(--card-bg); border-bottom:1px solid var(--card-border); position:sticky; top:0; z-index:100; }
+  .topbar-brand { display:flex; align-items:baseline; gap:8px; font-size:13px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; white-space:nowrap; }
+  .topbar-brand span { font-weight:400; color:var(--muted); text-transform:none; letter-spacing:0; }
+  .topbar-nav { display:flex; gap:0; }
+  .topbar-nav button { font-family:var(--font); font-size:13px; font-weight:500; padding:8px 20px; background:none; border:none; cursor:pointer; color:var(--muted); border-bottom:2px solid transparent; transition:color 0.15s, border-color 0.15s; }
+  .topbar-nav button:hover { color:var(--ink); }
+  .topbar-nav button.active { color:var(--accent); border-bottom-color:var(--accent); }
+  .topbar-account { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  .topbar-avatar { width:28px; height:28px; border-radius:50%; background:var(--tint); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; color:var(--accent); }
+
+  /* ── Main content ── */
+  .main { max-width:1100px; margin:0 auto; padding:24px 32px; }
+
+  /* ── Breadcrumb ── */
+  .breadcrumb { font-size:12px; color:var(--muted); margin-bottom:16px; }
+  .breadcrumb a { color:var(--accent); text-decoration:none; }
+  .breadcrumb a:hover { text-decoration:underline; }
+
+  /* ── Page header ── */
+  .page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+  .page-header h1 { font-size:20px; font-weight:700; }
+
+  /* ── Filter bar ── */
+  .filter-bar { display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .filter-select { font-family:var(--font); font-size:12px; padding:6px 12px; border:1px solid var(--card-border); border-radius:6px; background:var(--card-bg); color:var(--ink); cursor:pointer; }
+  .filter-chip { font-family:var(--font); font-size:11px; font-weight:600; padding:5px 12px; border:1px solid var(--card-border); border-radius:20px; background:var(--card-bg); cursor:pointer; color:var(--muted); transition:all 0.15s; }
+  .filter-chip:hover { border-color:var(--accent); color:var(--ink); }
+  .filter-chip.active { background:var(--accent); border-color:var(--accent); color:white; }
+  .filter-search { font-family:var(--font); font-size:12px; padding:6px 12px; border:1px solid var(--card-border); border-radius:6px; background:var(--card-bg); color:var(--ink); width:180px; }
+  .filter-search::placeholder { color:#B0B5AC; }
+
+  /* ── Buttons ── */
+  .btn { font-family:var(--font); font-size:13px; font-weight:600; padding:8px 18px; border-radius:8px; cursor:pointer; transition:all 0.15s; border:none; }
+  .btn-primary { background:var(--accent); color:white; }
+  .btn-primary:hover { background:var(--accent-hover); }
+  .btn-secondary { background:var(--card-bg); color:var(--ink); border:1px solid var(--card-border); }
+  .btn-secondary:hover { background:#FAFAF8; }
+  .btn-sm { font-size:11px; padding:5px 10px; border-radius:6px; }
+  .btn-icon { width:30px; height:30px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:6px; background:var(--card-bg); border:1px solid var(--card-border); cursor:pointer; font-size:14px; color:var(--muted); }
+  .btn-icon:hover { background:var(--tint); color:var(--ink); }
+
+  /* ── Status badges ── */
+  .badge { font-size:10px; font-weight:700; padding:3px 8px; border-radius:10px; letter-spacing:0.02em; }
+  .badge-draft { background:#F0F0EA; color:#868B82; }
+  .badge-generated { background:#FFF8E1; color:#F57F17; }
+  .badge-exported { background:#E3F2FD; color:#1565C0; }
+  .badge-published { background:#E8F5E9; color:#2E7D32; }
+
+  /* ── Table ── */
+  .table-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius); overflow:hidden; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  thead th { text-align:left; padding:12px 14px; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--muted); background:#FAFAF8; border-bottom:1px solid var(--card-border); }
+  tbody td { padding:12px 14px; border-bottom:1px solid #F4F4EE; vertical-align:middle; }
+  tbody tr { cursor:pointer; transition:background 0.1s; }
+  tbody tr:hover { background:#FAFAF8; }
+  tbody tr:last-child td { border-bottom:none; }
+  .td-id { font-family:'Courier New', monospace; font-size:12px; color:var(--accent); font-weight:600; }
+  .td-template { font-weight:600; }
+  .td-muted { color:var(--muted); font-size:12px; }
+  .td-actions { display:flex; gap:4px; }
+
+  /* ── Detail layout ── */
+  .detail-layout { display:flex; gap:24px; }
+  .detail-sidebar { width:300px; min-width:300px; display:flex; flex-direction:column; gap:16px; }
+  .detail-main { flex:1; min-width:0; }
+
+  /* ── Sidebar card ── */
+  .sidebar-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius); padding:20px; }
+  .sidebar-card h2 { font-size:18px; font-weight:700; margin-bottom:2px; }
+  .sidebar-card .sub { font-size:12px; color:var(--muted); margin-bottom:16px; }
+  .kpi-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
+  .kpi { background:var(--tint); border-radius:6px; padding:10px; text-align:center; }
+  .kpi-val { font-size:20px; font-weight:700; color:var(--accent); }
+  .kpi-lbl { font-size:9px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted); margin-top:2px; }
+  .section-list { display:flex; flex-direction:column; gap:4px; margin-bottom:16px; }
+  .section-item { display:flex; align-items:center; gap:8px; padding:6px 8px; background:#FAFAF8; border-radius:4px; font-size:12px; }
+  .section-dot { width:8px; height:8px; border-radius:2px; flex-shrink:0; }
+  .section-item-name { flex:1; font-weight:500; }
+  .section-item-count { font-weight:600; color:var(--ink); font-size:11px; }
+  .sidebar-actions { display:flex; flex-direction:column; gap:8px; }
+
+  /* ── Detail preview (reuses book builder concepts) ── */
+  .preview-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius); overflow:hidden; min-height:500px; }
+  .preview-bar { display:flex; height:28px; border-bottom:1px solid var(--card-border); overflow:hidden; }
+  .pbar-seg { display:flex; align-items:center; justify-content:center; font-size:8px; font-weight:600; color:white; overflow:hidden; white-space:nowrap; padding:0 3px; cursor:pointer; transition:filter 0.15s; }
+  .pbar-seg:hover { filter:brightness(1.1); }
+  .pbar-seg.active { box-shadow:inset 0 -3px 0 rgba(255,255,255,0.6); }
+  .preview-body { display:flex; min-height:472px; }
+  .preview-outline { width:200px; min-width:200px; border-right:1px solid var(--card-border); padding:12px; overflow-y:auto; max-height:500px; }
+  .outline-lbl { font-size:10px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .outline-row { display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:4px; cursor:pointer; font-size:11px; margin-bottom:2px; transition:background 0.15s; }
+  .outline-row:hover { background:#FAFAF8; }
+  .outline-row.active { background:var(--tint); }
+  .outline-icon { width:16px; height:16px; border-radius:3px; display:flex; align-items:center; justify-content:center; font-size:8px; font-weight:700; color:white; flex-shrink:0; }
+  .outline-name { flex:1; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .outline-pg { font-size:9px; color:var(--muted); flex-shrink:0; }
+  .outline-sep { height:1px; background:var(--card-border); margin:6px 0; }
+  .preview-viewer { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#EDEDEA; padding:16px; position:relative; }
+  .preview-page { width:300px; aspect-ratio:0.707; background:white; box-shadow:0 2px 12px rgba(0,0,0,0.08); border-radius:2px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; position:relative; }
+  .preview-page .pg-num { position:absolute; bottom:8px; left:0; right:0; text-align:center; font-size:9px; color:#999; font-family:Georgia,serif; }
+  .preview-page .pg-title { font-family:Georgia,serif; font-size:14px; font-weight:600; margin-bottom:4px; }
+  .preview-page .pg-sub { font-size:10px; color:var(--muted); margin-bottom:12px; }
+  .preview-page .pg-grid { width:65%; aspect-ratio:1; border:2px solid #333; border-radius:2px; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); }
+  .preview-page .pg-grid div { border:0.5px solid #DDD; }
+  .preview-nav { display:flex; align-items:center; gap:12px; margin-top:12px; }
+  .nav-btn { width:28px; height:28px; border-radius:50%; background:var(--card-bg); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:14px; color:var(--ink); }
+  .nav-btn:hover { background:var(--tint); }
+  .nav-btn.disabled { opacity:0.3; pointer-events:none; }
+  .nav-counter { font-size:11px; color:var(--muted); }
+
+  /* ── Toast ── */
+  .toast { position:fixed; top:72px; right:24px; background:var(--ink); color:white; padding:12px 18px; border-radius:8px; font-size:13px; font-weight:500; z-index:200; transform:translateX(120%); transition:transform 0.35s cubic-bezier(0.22,1,0.36,1); box-shadow:0 4px 20px rgba(0,0,0,0.15); display:flex; align-items:center; gap:8px; }
+  .toast.show { transform:translateX(0); }
+  .toast-icon { font-size:14px; }
+
+  /* ── View toggle ── */
+  .view-history { display:block; }
+  .view-detail { display:none; }
+  .view-detail.active { display:block; }
+  .view-history.hidden { display:none; }
+
+  /* ── Info row ── */
+  .info-row { display:flex; justify-content:space-between; padding:6px 0; font-size:12px; border-bottom:1px solid #F0F0EA; }
+  .info-row:last-child { border:none; }
+  .info-row-label { color:var(--muted); }
+  .info-row-value { font-weight:600; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">Sudoku Production System <span>/ Operator console</span></div>
+  <nav class="topbar-nav">
+    <button>Generate Sudoku</button>
+    <button>History</button>
+    <button>Book Builder</button>
+    <button class="active">Books</button>
+  </nav>
+  <div class="topbar-account"><div class="topbar-avatar">A</div> Administrator</div>
+</header>
+
+<!-- ═══ HISTORY VIEW ═══ -->
+<div class="view-history" id="viewHistory">
+  <div class="main">
+    <div class="page-header">
+      <h1>Historial de libros</h1>
+      <button class="btn btn-primary" onclick="openBuilder()">+ Nuevo libro</button>
+    </div>
+
+    <div class="filter-bar">
+      <select class="filter-select">
+        <option>Todas las plantillas</option>
+        <option>A5 · 1</option><option>A5 · 2</option><option>A5 · 3</option>
+        <option>A4 · 1</option><option>A4 Junior 7–9</option><option>A4 Junior 9–12</option>
+      </select>
+      <button class="filter-chip active" data-status="all">Todos</button>
+      <button class="filter-chip" data-status="draft">Draft</button>
+      <button class="filter-chip" data-status="generated">Generated</button>
+      <button class="filter-chip" data-status="exported">Exported</button>
+      <button class="filter-chip" data-status="published">Published</button>
+      <input class="filter-search" type="text" placeholder="Buscar por titulo o ID...">
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Plantilla</th><th>Titulo</th><th>Estado</th>
+            <th>Puzzles</th><th>Paginas</th><th>Creado</th><th>PDF</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="bookTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ DETAIL VIEW ═══ -->
+<div class="view-detail" id="viewDetail">
+  <div class="main">
+    <div class="breadcrumb" id="detailBreadcrumb"></div>
+    <div class="detail-layout">
+      <div class="detail-sidebar" id="detailSidebar"></div>
+      <div class="detail-main">
+        <div class="preview-card">
+          <div class="preview-bar" id="detailBar"></div>
+          <div class="preview-body">
+            <div class="preview-outline" id="detailOutline"></div>
+            <div class="preview-viewer">
+              <div id="detailPage"></div>
+              <div class="preview-nav">
+                <div class="nav-btn" id="dNavPrev" onclick="detailNav(-1)">&#9664;</div>
+                <span class="nav-counter" id="dNavCounter"></span>
+                <div class="nav-btn" id="dNavNext" onclick="detailNav(1)">&#9654;</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="toast-icon">&#10003;</span> <span id="toastMsg"></span></div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// SAMPLE DATA
+// ════════════════════════════════════════════════════════════
+const BOOKS = [
+  { id:'8f2a3c1e', template:'A5 \u00b7 3', title:'Sudoku Varianter 2027', status:'published',
+    puzzles:118, totalPuzzles:118, pages:128, created:'2026-11-28', exported:'2026-11-30', pdfSize:'4.2 MB',
+    sections:[
+      {name:'Cl\u00e1sico 9\u00d79',count:71,color:'#5B7553',diff:'Beg\u2013Exp'},
+      {name:'Twoduko',count:15,color:'#FF7043',diff:'Med\u2013Hard'},
+      {name:'Compact Twoduko',count:16,color:'#7986CB',diff:'Med\u2013Hard'},
+      {name:'Compact TrioDoku',count:16,color:'#4DB6AC',diff:'Hard\u2013Exp'}
+    ]},
+  { id:'b4e71f09', template:'A4 \u00b7 1', title:'Mega Sudoku Collection', status:'exported',
+    puzzles:240, totalPuzzles:240, pages:128, created:'2026-11-25', exported:'2026-11-27', pdfSize:'8.7 MB',
+    sections:[
+      {name:'Cl\u00e1sico',count:48,color:'#5B7553',diff:'F\u2013M\u2013D'},
+      {name:'Compact Twoduko',count:24,color:'#7986CB',diff:'F\u2013M\u2013D'},
+      {name:'Butterfly',count:24,color:'#EC407A',diff:'F\u2013M\u2013D'},
+      {name:'Samurai',count:24,color:'#42A5F5',diff:'F\u2013M\u2013D'},
+      {name:'Windmill',count:24,color:'#FFA726',diff:'F\u2013M\u2013D'},
+      {name:'+ 4 secciones m\u00e1s',count:96,color:'#AAA',diff:''}
+    ]},
+  { id:'c90d2b47', template:'A5 \u00b7 1', title:'Classic Sudoku Vol. 1', status:'generated',
+    puzzles:118, totalPuzzles:118, pages:128, created:'2026-12-01', exported:null, pdfSize:null,
+    sections:[
+      {name:'Cl\u00e1sico Beginner',count:22,color:'#7CB342',diff:'Beginner'},
+      {name:'Cl\u00e1sico Easy',count:24,color:'#8BC34A',diff:'Easy'},
+      {name:'Cl\u00e1sico Medium',count:26,color:'#FDD835',diff:'Medium'},
+      {name:'Cl\u00e1sico Hard',count:24,color:'#FF9800',diff:'Hard'},
+      {name:'Cl\u00e1sico Expert',count:22,color:'#F44336',diff:'Expert'}
+    ]},
+  { id:'a1b2c3d4', template:'A4 Junior 7\u20139', title:'Kids Sudoku Fun', status:'draft',
+    puzzles:0, totalPuzzles:104, pages:32, created:'2026-12-02', exported:null, pdfSize:null,
+    sections:[
+      {name:'4\u00d74 Cl\u00e1sico',count:0,color:'#7CB342',diff:'F\u00e1cil'},
+      {name:'4\u00d74 Duo',count:0,color:'#8BC34A',diff:'F\u00e1cil'},
+      {name:'6\u00d76 Cl\u00e1sico',count:0,color:'#5B7553',diff:'F\u2013M'},
+      {name:'6\u00d76 Duo',count:0,color:'#7986CB',diff:'F\u2013M'}
+    ]},
+  { id:'e5f6a7b8', template:'A5 \u00b7 2', title:'Sudoku Mix 2027', status:'exported',
+    puzzles:118, totalPuzzles:118, pages:128, created:'2026-11-20', exported:'2026-11-22', pdfSize:'4.5 MB',
+    sections:[
+      {name:'Cl\u00e1sico 9\u00d79',count:86,color:'#5B7553',diff:'Beg\u2013Exp'},
+      {name:'Compact Twoduko',count:16,color:'#7986CB',diff:'Med\u2013Hard'},
+      {name:'Compact TrioDoku',count:16,color:'#4DB6AC',diff:'Hard\u2013Exp'}
+    ]},
+  { id:'d9c8b7a6', template:'A4 Junior 9\u201312', title:'Youth Challenge', status:'generated',
+    puzzles:75, totalPuzzles:75, pages:32, created:'2026-12-01', exported:null, pdfSize:null,
+    sections:[
+      {name:'6\u00d76 Cl\u00e1sico/Duo/Trio',count:18,color:'#5B7553',diff:'MF\u2013F'},
+      {name:'9\u00d79 Cl\u00e1sico',count:12,color:'#7CB342',diff:'F\u2013M'},
+      {name:'Twoduko',count:10,color:'#FF7043',diff:'F\u2013M'},
+      {name:'Compact TrioDoku',count:15,color:'#4DB6AC',diff:'Medio'}
+    ]}
+];
+
+const BADGE_CLASS = { draft:'badge-draft', generated:'badge-generated', exported:'badge-exported', published:'badge-published' };
+const BADGE_LABEL = { draft:'Draft', generated:'Generated', exported:'Exported', published:'Published' };
+
+// ════════════════════════════════════════════════════════════
+// HISTORY TABLE
+// ════════════════════════════════════════════════════════════
+function renderHistory() {
+  const tbody = document.getElementById('bookTable');
+  tbody.innerHTML = BOOKS.map(b => `
+    <tr onclick="openDetail('${b.id}')">
+      <td class="td-id">${b.id}</td>
+      <td class="td-template">${b.template}</td>
+      <td>${b.title}</td>
+      <td><span class="badge ${BADGE_CLASS[b.status]}">${BADGE_LABEL[b.status]}</span></td>
+      <td>${b.puzzles}/${b.totalPuzzles}</td>
+      <td>${b.pages}</td>
+      <td class="td-muted">${b.created}</td>
+      <td class="td-muted">${b.pdfSize || '\u2014'}</td>
+      <td class="td-actions" onclick="event.stopPropagation()">
+        <button class="btn-icon" title="Ver detalle" onclick="openDetail('${b.id}')">&#128065;</button>
+        ${b.pdfSize ? '<button class="btn-icon" title="Descargar PDF" onclick="toast(\'PDF descargado\')">&#11015;</button>' : ''}
+        <button class="btn-icon" title="Duplicar" onclick="toast('Libro duplicado como Draft')">&#128203;</button>
+        ${b.status === 'draft' ? '<button class="btn-icon" title="Eliminar" onclick="toast(\'Libro eliminado\')">&#128465;</button>' : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+// Filter chips
+document.querySelectorAll('.filter-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+  });
+});
+
+// ════════════════════════════════════════════════════════════
+// DETAIL VIEW
+// ════════════════════════════════════════════════════════════
+let currentBook = null;
+let detailPageIdx = 0;
+let detailSections = [];
+
+function openDetail(bookId) {
+  currentBook = BOOKS.find(b => b.id === bookId);
+  if (!currentBook) return;
+  detailPageIdx = 0;
+
+  document.getElementById('viewHistory').classList.add('hidden');
+  document.getElementById('viewDetail').classList.add('active');
+
+  renderDetailBreadcrumb();
+  renderDetailSidebar();
+  buildDetailPreview();
+}
+
+function backToHistory() {
+  document.getElementById('viewHistory').classList.remove('hidden');
+  document.getElementById('viewDetail').classList.remove('active');
+}
+
+function renderDetailBreadcrumb() {
+  document.getElementById('detailBreadcrumb').innerHTML =
+    `<a href="#" onclick="backToHistory();return false">Historial de libros</a> / ${currentBook.template} / <strong>#${currentBook.id}</strong>`;
+}
+
+function renderDetailSidebar() {
+  const b = currentBook;
+  const isDraft = b.status === 'draft';
+  const isExported = b.status === 'exported' || b.status === 'published';
+  const isPublished = b.status === 'published';
+
+  let primaryBtn = '';
+  if (isDraft) primaryBtn = '<button class="btn btn-primary" style="width:100%" onclick="toast(\'Redirigiendo al Builder...\')">Ir al Builder</button>';
+  else if (b.status === 'generated') primaryBtn = '<button class="btn btn-primary" style="width:100%" onclick="toast(\'Exportando PDF...\')">Export PDF</button>';
+  else primaryBtn = '<button class="btn btn-primary" style="width:100%" onclick="toast(\'PDF descargado\')">Download PDF</button>';
+
+  document.getElementById('detailSidebar').innerHTML = `
+    <div class="sidebar-card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <h2>${b.title}</h2>
+      </div>
+      <div class="sub">${b.template} &middot; <span class="badge ${BADGE_CLASS[b.status]}">${BADGE_LABEL[b.status]}</span></div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-val">${b.pages}</div><div class="kpi-lbl">P\u00e1ginas</div></div>
+        <div class="kpi"><div class="kpi-val">${b.puzzles}</div><div class="kpi-lbl">Puzzles</div></div>
+        <div class="kpi"><div class="kpi-val">${b.sections.length}</div><div class="kpi-lbl">Secciones</div></div>
+        <div class="kpi"><div class="kpi-val">${isExported ? b.pdfSize : '\u2014'}</div><div class="kpi-lbl">PDF</div></div>
+      </div>
+
+      <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.04em;">Secciones</div>
+      <div class="section-list">
+        ${b.sections.map(s => `
+          <div class="section-item">
+            <div class="section-dot" style="background:${s.color}"></div>
+            <div class="section-item-name">${s.name}</div>
+            <div class="section-item-count">${s.count}</div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.04em;">Detalles</div>
+      <div class="info-row"><span class="info-row-label">Creado</span><span class="info-row-value">${b.created}</span></div>
+      <div class="info-row"><span class="info-row-label">Ultimo export</span><span class="info-row-value">${b.exported || '\u2014'}</span></div>
+      <div class="info-row"><span class="info-row-label">PDF</span><span class="info-row-value">${b.pdfSize || 'No generado'}</span></div>
+    </div>
+
+    <div class="sidebar-card sidebar-actions">
+      ${primaryBtn}
+      ${!isPublished ? '<button class="btn btn-secondary" style="width:100%" onclick="toast(\'Redirigiendo al Builder para editar...\')">Editar libro</button>' : ''}
+      <button class="btn btn-secondary" style="width:100%" onclick="toast('Libro duplicado como Draft')">Duplicar</button>
+      ${isDraft ? '<button class="btn btn-secondary" style="width:100%;color:#C62828;" onclick="toast(\'Libro eliminado\')">Eliminar</button>' : ''}
+    </div>
+  `;
+}
+
+// ── Detail preview ──
+function buildDetailPreview() {
+  const b = currentBook;
+  detailSections = [];
+  let pgNum = 1;
+
+  detailSections.push({ type:'cover', label:'Portada', pg:pgNum++, sec:null });
+  detailSections.push({ type:'toc', label:'Contenido', pg:pgNum++, sec:null });
+  b.sections.forEach((s, i) => {
+    const pages = Math.max(1, Math.ceil(s.count / 1));
+    detailSections.push({ type:'section', label:s.name, pg:pgNum, pgEnd:pgNum+pages, sec:s, idx:i, pages:pages+1 });
+    pgNum += pages + 1;
+  });
+  detailSections.push({ type:'solutions', label:'Soluciones', pg:pgNum, sec:null });
+
+  // Bar
+  const totalPg = pgNum;
+  const bar = document.getElementById('detailBar');
+  bar.innerHTML = detailSections.map((s, i) => {
+    const pct = Math.max(s.type === 'section' ? (s.pages / totalPg * 100) : 2.5, 2.5);
+    let bg = s.sec ? s.sec.color : (s.type === 'solutions' ? '#78909C' : '#AAA');
+    return `<div class="pbar-seg${i === 0 ? ' active' : ''}" style="width:${pct}%;background:${bg}" data-idx="${i}" title="${s.label}"></div>`;
+  }).join('');
+  bar.querySelectorAll('.pbar-seg').forEach(seg => {
+    seg.addEventListener('click', () => { detailPageIdx = parseInt(seg.dataset.idx); renderDetailPage(); });
+  });
+
+  // Outline
+  const outline = document.getElementById('detailOutline');
+  let html = '<div class="outline-lbl">Mapa del libro</div>';
+  detailSections.forEach((s, i) => {
+    const bg = s.sec ? s.sec.color : (s.type === 'solutions' ? '#78909C' : '#AAA');
+    const icon = s.type === 'cover' ? '\u{1F4D6}' : s.type === 'toc' ? '\u{1F4CB}' : s.type === 'solutions' ? '\u2713' : (s.idx + 1);
+    const pg = s.pgEnd ? `${s.pg}\u2013${s.pgEnd}` : `${s.pg}`;
+    if (s.type === 'toc' || s.type === 'solutions') html += '<div class="outline-sep"></div>';
+    html += `<div class="outline-row${i === 0 ? ' active' : ''}" data-idx="${i}">
+      <div class="outline-icon" style="background:${bg}">${icon}</div>
+      <div class="outline-name">${s.label}</div>
+      <div class="outline-pg">p.${pg}</div>
+    </div>`;
+    if (s.type === 'toc') html += '<div class="outline-sep"></div>';
+  });
+  outline.innerHTML = html;
+  outline.querySelectorAll('.outline-row').forEach(row => {
+    row.addEventListener('click', () => { detailPageIdx = parseInt(row.dataset.idx); renderDetailPage(); });
+  });
+
+  renderDetailPage();
+}
+
+function renderDetailPage() {
+  const s = detailSections[detailPageIdx];
+  const b = currentBook;
+  const container = document.getElementById('detailPage');
+
+  // Active states
+  document.querySelectorAll('.outline-row').forEach((r, i) => r.classList.toggle('active', i === detailPageIdx));
+  document.querySelectorAll('.pbar-seg').forEach((r, i) => r.classList.toggle('active', i === detailPageIdx));
+
+  let html = '';
+  if (b.status === 'draft') {
+    html = `<div class="preview-page">
+      <div style="font-size:36px;opacity:0.2;margin-bottom:8px;">\u{1F4D6}</div>
+      <div style="font-size:14px;color:var(--muted);text-align:center;">Sin puzzles asignados</div>
+      <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px;">Usa el Builder para generar este libro</div>
+    </div>`;
+  } else if (s.type === 'cover') {
+    html = `<div class="preview-page">
+      <div style="font-size:22px;font-weight:800;color:var(--accent);text-align:center;">SUDOKU</div>
+      <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px;">${b.title}</div>
+      <div style="font-size:36px;font-weight:800;color:var(--tint);margin-top:12px;">2027</div>
+      <div style="margin-top:auto;font-size:9px;color:var(--muted);">${b.template} \u00b7 ${b.pages} p\u00e1gs</div>
+      <div class="pg-num">1</div>
+    </div>`;
+  } else if (s.type === 'toc') {
+    let entries = b.sections.map((sec, i) => `<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:10px;border-bottom:1px dotted #E0E0D8;">
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:6px;height:6px;border-radius:1px;background:${sec.color};"></span> ${sec.name}</span>
+      <span style="color:var(--muted);">${3 + i * 2}</span>
+    </div>`).join('');
+    html = `<div class="preview-page" style="justify-content:flex-start;padding-top:36px;">
+      <div style="font-family:Georgia,serif;font-size:14px;font-weight:700;margin-bottom:12px;">Contenido</div>
+      ${entries}
+      <div class="pg-num">2</div>
+    </div>`;
+  } else if (s.type === 'section') {
+    const sec = s.sec;
+    let gridCells = '';
+    for (let i = 0; i < 9; i++) gridCells += '<div></div>';
+    html = `<div class="preview-page" style="justify-content:flex-start;padding-top:28px;">
+      <div style="font-size:11px;font-weight:600;color:${sec.color};margin-bottom:2px;">${sec.name}</div>
+      <div style="font-size:9px;color:var(--muted);margin-bottom:8px;">${sec.diff} \u00b7 ${sec.count} puzzles</div>
+      <div class="pg-grid" style="border-color:${sec.color}">${gridCells}</div>
+      <div style="font-size:9px;color:var(--muted);margin-top:8px;">Puzzle 1 de ${sec.count}</div>
+      <div class="pg-num">${s.pg}</div>
+    </div>`;
+  } else if (s.type === 'solutions') {
+    let minis = '';
+    for (let i = 0; i < 12; i++) {
+      let cells = '';
+      for (let c = 0; c < 9; c++) cells += '<div></div>';
+      minis += `<div style="aspect-ratio:1;border:1px solid #333;border-radius:1px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);">${cells}</div>`;
+    }
+    html = `<div class="preview-page" style="justify-content:flex-start;padding-top:28px;">
+      <div style="font-size:12px;font-weight:700;">Soluciones</div>
+      <div style="font-size:9px;color:var(--muted);margin-bottom:10px;">12 por p\u00e1gina</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:85%;">${minis}</div>
+      <div class="pg-num">${s.pg}</div>
+    </div>`;
+  }
+
+  container.innerHTML = html;
+
+  // Nav
+  document.getElementById('dNavPrev').classList.toggle('disabled', detailPageIdx === 0);
+  document.getElementById('dNavNext').classList.toggle('disabled', detailPageIdx >= detailSections.length - 1);
+  document.getElementById('dNavCounter').textContent = `P\u00e1gina ${s.pg} de ${detailSections[detailSections.length - 1].pg}`;
+}
+
+function detailNav(dir) {
+  const next = detailPageIdx + dir;
+  if (next >= 0 && next < detailSections.length) {
+    detailPageIdx = next;
+    renderDetailPage();
+  }
+}
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (document.getElementById('viewDetail').classList.contains('active')) {
+    if (e.key === 'ArrowLeft') { detailNav(-1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { detailNav(1); e.preventDefault(); }
+  }
+});
+
+// ── Helpers ──
+function openBuilder() { toast('Redirigiendo al Book Builder...'); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── Init ──
+renderHistory();
+</script>
+</body>
+</html>
